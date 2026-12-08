@@ -1,0 +1,38 @@
+
+{
+    "manifest_version": 3,
+    "name": "Job CRM Tracker",
+    "version": "0.1.0",
+    "description": "Automatically tracks job applications in your CRM.",
+    "permissions": [
+      "storage"
+    ],
+    "host_permissions": [
+      "https://*.greenhouse.io/*",
+      "https://*.greenhouse.com/*",
+      "https://*.lever.co/*",
+      "https://*.myworkdayjobs.com/*",
+      "https://*.indeed.com/*",
+      "https://www.linkedin.com/*",
+      "https://jobs.ashbyhq.com/*"
+
+
+    ],
+    "content_scripts": [
+      {
+        "matches": [
+          "https://*.greenhouse.io/*",
+          "https://*.greenhouse.com/*",
+          "https://*.lever.co/*",
+          "https://*.myworkdayjobs.com/*",
+          "https://*.indeed.com/*",
+          "https://www.linkedin.com/*"
+        ],
+        "js": [
+          "src/content.js"
+        ],
+        "run_at": "document_idle"
+      }
+    ]
+  }
+  
