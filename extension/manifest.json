@@ -5,7 +5,8 @@
     "version": "0.1.0",
     "description": "Automatically tracks job applications in your CRM.",
     "permissions": [
-      "storage"
+      "storage",
+      "cookies"
     ],
     "host_permissions": [
       "https://*.greenhouse.io/*",
@@ -14,10 +15,12 @@
       "https://*.myworkdayjobs.com/*",
       "https://*.indeed.com/*",
       "https://www.linkedin.com/*",
-      "https://jobs.ashbyhq.com/*"
-
-
+      "https://jobs.ashbyhq.com/*",
+      "https://job-app-crm-bice.vercel.app/*"
     ],
+    "background": {
+    "service_worker": "src/background.js"
+    },
     "content_scripts": [
       {
         "matches": [

@@ -6,6 +6,7 @@ import EditApplication from "./editApplication";
 import DeleteApplication from "./delApplication";
 import DeleteOutlineOutlinedIcon from '@mui/icons-material/DeleteOutlineOutlined';
 import EditOutlinedIcon from '@mui/icons-material/EditOutlined';
+import TablePagination from '@mui/material/TablePagination';
 
 
 interface Params {
@@ -18,6 +19,10 @@ interface Params {
 export default function Applications({sortOption, applications, getApplications, filteredApplications, view} : Params) {
     const [editApp, setEditApp] = useState<Application | null>(null);
     const [delApp, setDelApp] = useState<Application | null>(null);
+    const [page, setPage] = useState(0);
+    const [rowsPerPage, setRowsPerPage] = useState(10);
+    const [draggedApplicationId, setDraggedApplicationId] = useState<string | null>(null);
+    const [dropTarget, setDropTarget] = useState<string | null>(null);
 
     const [open, setOpen] = useState(false);
     const handleOpen = () => setOpen(true);
@@ -28,6 +33,13 @@ export default function Applications({sortOption, applications, getApplications,
     }) : sortOption === "decDateApplied" ? [...filteredApplications].sort((a,b) => {
         return new Date(a.dateApplied).getTime() - new Date(b.dateApplied).getTime()
     }) : filteredApplications
+
+    const pageCount = Math.max(1, Math.ceil(sortedApplications.length / rowsPerPage));
+    const currentPage = Math.min(page, pageCount - 1);
+    const paginatedApplications = sortedApplications.slice(
+        currentPage * rowsPerPage,
+        currentPage * rowsPerPage + rowsPerPage,
+    );
 
     const groupedApplications = {
         Want: sortedApplications.filter(app => app.status === "Want to Apply"),
@@ -73,6 +85,20 @@ export default function Applications({sortOption, applications, getApplications,
 
     const statusTone = (status: string) =>
         columns.find((column) => column.title === status)?.tone ?? "bg-[#ede6dc] text-[#655846]";
+
+    const moveApplication = async (application: Application, status: string) => {
+        if (application.status === status) return;
+
+        const response = await fetch(`/api/applications/${application.id}`, {
+            method: "PATCH",
+            headers: { "Content-Type": "application/json" },
+            body: JSON.stringify({ ...application, status }),
+        });
+
+        if (response.ok) {
+            getApplications();
+        }
+    };
 
     const actionButtons = (application: Application) => (
         <div className="flex shrink-0 gap-1">
@@ -121,7 +147,7 @@ export default function Applications({sortOption, applications, getApplications,
                                     </td>
                                 </tr>
                             ) : (
-                                sortedApplications.map((application) => (
+                                paginatedApplications.map((application) => (
                                     <tr key={application.id} className="border-b border-[#eee8df] last:border-0">
                                         <td className="px-4 py-3 text-sm font-semibold text-[#221f1f]">{application.company}</td>
                                         <td className="px-4 py-3 text-sm text-[#6d655c]">{application.position}</td>
@@ -147,22 +173,55 @@ export default function Applications({sortOption, applications, getApplications,
                         </tbody>
                     </table>
                 </div>
+                <TablePagination
+                    component="div"
+                    count={sortedApplications.length}
+                    page={currentPage}
+                    onPageChange={(_, nextPage) => setPage(nextPage)}
+                    rowsPerPage={rowsPerPage}
+                    onRowsPerPageChange={(event) => {
+                        setRowsPerPage(Number(event.target.value));
+                        setPage(0);
+                    }}
+                    rowsPerPageOptions={[5, 10, 25, 50]}
+                    sx={{
+                        borderTop: "1px solid #eee8df",
+                        color: "#6d655c",
+                        ".MuiTablePagination-selectLabel, .MuiTablePagination-displayedRows": {
+                            fontSize: "0.8rem",
+                        },
+                    }}
+                />
             </div>
         ) : (
         <div className="grid gap-4 lg:grid-cols-4">
             {columns.map((column) => (
                 <section
                     key={column.key}
-                    className="min-h-64 rounded-lg border border-[#ded7cc] bg-[#fbfaf7] p-3"
+                    onDragOver={(event) => event.preventDefault()}
+                    onDragEnter={() => setDropTarget(column.key)}
+                    onDragLeave={(event) => {
+                        if (!event.currentTarget.contains(event.relatedTarget as Node | null)) {
+                            setDropTarget((current) => current === column.key ? null : current);
+                        }
+                    }}
+                    onDrop={(event) => {
+                        event.preventDefault();
+                        const application = sortedApplications.find((item) => item.id === draggedApplicationId);
+                        if (application) void moveApplication(application, column.title);
+                        setDraggedApplicationId(null);
+                        setDropTarget(null);
+                    }}
+                    className={`min-h-64 rounded-lg border bg-[#fbfaf7] p-2.5 transition-colors ${dropTarget === column.key ? "border-[#9f9285] bg-[#f5f0e9]" : "border-[#ded7cc]"}`}
                 >
-                    <div className="mb-3 flex items-center justify-between gap-2">
+                    <div className="mb-2 flex items-center justify-between gap-2">
                         <h2 className="text-sm font-semibold text-[#221f1f]">{column.title}</h2>
                         <span className={`rounded-full px-2.5 py-1 text-xs font-semibold ${column.tone}`}>
                             {groupedApplications[column.key].length}
                         </span>
                     </div>
 
-                    <div className="space-y-3">
+                    <div className="space-y-2">
                         {groupedApplications[column.key].length === 0 ? (
                             <div className="rounded-md border border-dashed border-[#d8d0c5] px-3 py-8 text-center text-sm text-[#8a8075]">
                                 No applications here yet.
@@ -171,28 +230,34 @@ export default function Applications({sortOption, applications, getApplications,
                             groupedApplications[column.key].map((application) => (
                                 <article
                                     key={application.id}
-                                    className="rounded-md border border-[#ded7cc] bg-white p-4 shadow-[0_10px_30px_rgba(34,31,31,0.06)] transition hover:-translate-y-0.5 hover:shadow-[0_16px_36px_rgba(34,31,31,0.09)]"
+                                    draggable
+                                    onDragStart={() => setDraggedApplicationId(application.id)}
+                                    onDragEnd={() => {
+                                        setDraggedApplicationId(null);
+                                        setDropTarget(null);
+                                    }}
+                                    className={`cursor-grab rounded-md border border-[#ded7cc] bg-white p-3 shadow-[0_6px_18px_rgba(34,31,31,0.05)] transition hover:-translate-y-0.5 hover:shadow-[0_12px_24px_rgba(34,31,31,0.08)] active:cursor-grabbing ${draggedApplicationId === application.id ? "opacity-50" : ""}`}
                                 >
-                                    <div className="flex items-start justify-between gap-3">
+                                    <div className="flex items-start justify-between gap-2">
                                         <div className="min-w-0">
-                                            <h3 className="truncate text-base font-semibold text-[#221f1f]">
+                                            <h3 className="truncate text-sm font-semibold text-[#221f1f]">
                                                 {application.company}
                                             </h3>
-                                            <p className="mt-1 truncate text-sm text-[#6d655c]">
+                                            <p className="truncate text-xs text-[#6d655c]">
                                                 {application.position}
                                             </p>
                                         </div>
                                         {actionButtons(application)}
                                     </div>
 
-                                    <div className="mt-4 grid gap-2 text-sm text-[#6d655c]">
+                                    <div className="mt-2 grid gap-1 text-xs text-[#6d655c]">
                                         <p>{application.location || "Location not listed"}</p>
                                         <p>{formatSalary(application.salary)}</p>
                                         <p>Applied {formatDate(application.dateApplied)}</p>
                                     </div>
 
                                     {application.notes ? (
-                                        <p className="mt-4 line-clamp-3 rounded-md bg-[#f6f3ee] px-3 py-2 text-sm leading-6 text-[#5f574f]">
+                                        <p className="mt-2 line-clamp-2 rounded-md bg-[#f6f3ee] px-2.5 py-1.5 text-xs leading-5 text-[#5f574f]">
                                             {application.notes}
                                         </p>
                                     ) : null}

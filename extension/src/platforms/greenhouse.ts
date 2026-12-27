@@ -17,7 +17,7 @@ export function extractGreenhouseJob(): DetectedJob {
         .join(" ");
 
     
-    const locationElement = document.querySelector("div.job__location")
+    const locationElement = document.querySelector<HTMLDivElement>("div.job__location")
     const location = locationElement?.textContent?.trim() ?? null;
 
     return {
@@ -25,6 +25,6 @@ export function extractGreenhouseJob(): DetectedJob {
         position,
         jobUrl: window.location.href,
         platform: "Greenhouse",
-        location: location,
+        location,
     };
 }

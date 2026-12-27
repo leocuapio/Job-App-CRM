@@ -18,7 +18,7 @@ export default async function DashboardLayout({
     <div className="min-h-screen bg-[#f6f3ee] text-[#221f1f]">
       <div className="mx-auto flex min-h-screen w-full max-w-7xl flex-col px-4 py-6 sm:px-6 lg:px-8">
         <div className="flex flex-1 flex-col gap-5">
-          <DashboardTabs />
+          <DashboardTabs session={session} />
           {children}
           <div className="flex justify-center pb-4">
             <SignOut />

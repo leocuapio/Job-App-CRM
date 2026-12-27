@@ -51,6 +51,11 @@ export default function ApplicationForm({ onCreated }: ApplicationFormProps) {
     const [submitting, setSubmitting] = useState(false);
     const handleOpen = () => setOpen(true);
     const handleClose = () => setOpen(false);
+    const setDateAppliedToToday = () => {
+        const today = new Date();
+        const localDate = `${today.getFullYear()}-${String(today.getMonth() + 1).padStart(2, "0")}-${String(today.getDate()).padStart(2, "0")}`;
+        setformData((prev) => ({ ...prev, dateApplied: localDate }));
+    };
 
     const handleChange = (event: SelectChangeEvent) => {
         setformData((prev) => ({...prev, status: event.target.value}));
@@ -118,7 +123,12 @@ export default function ApplicationForm({ onCreated }: ApplicationFormProps) {
                         <input className={inputClass} type="text" placeholder= "Company" name="company" id="" value={formData.company} onChange={(e) => setformData((prev) => ({...prev, company: e.target.value}))}/>
                         <input className={inputClass} type="text" placeholder= "Position" name= "position" value= {formData.position} onChange={(e) => setformData((prev) => ({...prev, position: e.target.value}))}/>
                         <input className={inputClass} type="number" placeholder= "Salary" name="salary" id="" value={formData.salary} onChange={(e) => setformData((prev) => ({...prev, salary: e.target.value === "" ? "" : Number(e.target.value)}))}/>
-                        <input className={inputClass} type="date" name="dateApplied" value= {formData.dateApplied} id="" onChange={(e) => setformData((prev) => ({...prev, dateApplied: e.target.value}))} />
+                        <div className="flex items-center gap-2">
+                            <input className={`${inputClass} min-w-0 flex-1`} type="date" name="dateApplied" value={formData.dateApplied} onChange={(e) => setformData((prev) => ({...prev, dateApplied: e.target.value}))} />
+                            <Button type="button" size="small" variant="outlined" onClick={setDateAppliedToToday} sx={{ borderColor: '#cfc7bc', color: '#5f574f', textTransform: 'none', whiteSpace: 'nowrap' }}>
+                                Today
+                            </Button>
+                        </div>
                         <input className={inputClass} type="text" placeholder= "Location" name= "location" value={formData.location} onChange={(e) => setformData((prev) => ({...prev, location: e.target.value}))}/>
                         <input className={inputClass} type="text" placeholder= "Notes" name= "notes" value={formData.notes} onChange={(e) => setformData((prev) => ({...prev, notes: e.target.value}))}/>
                         <FormControl fullWidth size="small">

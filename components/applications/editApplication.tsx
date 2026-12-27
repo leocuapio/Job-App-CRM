@@ -7,6 +7,7 @@ import MenuItem from '@mui/material/MenuItem';
 import FormControl from '@mui/material/FormControl';
 import Select from '@mui/material/Select';
 import Typography from '@mui/material/Typography';
+import Button from '@mui/material/Button';
 
 const style = {
   position: 'absolute',
@@ -36,6 +37,14 @@ interface Params {
 
 export default function EditApplication({ open, handleClose, editApp, refresh }: Params) {
   const [updatedApp, setUpdatedApp] = useState<Application>(editApp)
+
+  const setDateAppliedToToday = () => {
+    const today = new Date();
+    setUpdatedApp((prev) => ({
+      ...prev,
+      dateApplied: new Date(today.getFullYear(), today.getMonth(), today.getDate()),
+    }));
+  };
 
 
   async function handleSubmit(event: FormEvent<HTMLFormElement>) {
@@ -73,20 +82,25 @@ export default function EditApplication({ open, handleClose, editApp, refresh }:
           <input className={inputClass} type="text" name="company" id="" value={updatedApp.company} onChange={(e) => setUpdatedApp((prev) => ({ ...prev, company: e.target.value }))} />
           <input className={inputClass} type="text" placeholder="position" name="position" value={updatedApp.position} onChange={(e) => setUpdatedApp((prev) => ({ ...prev, position: e.target.value }))} />
           <input className={inputClass} type="text" name="salary" id="" value={updatedApp.salary === null ? "" : updatedApp.salary} onChange={(e) => setUpdatedApp((prev) => ({ ...prev, salary: Number(e.target.value) }))} />
-          <input
-            className={inputClass}
-            type="date"
-            name="dateApplied"
-            value={updatedApp.dateApplied
-              ? new Date(updatedApp.dateApplied).toISOString().split("T")[0]
-              : ""}
-            onChange={(e) =>
-              setUpdatedApp((prev) => ({
-                ...prev,
-                dateApplied: new Date(e.target.value)
-              }))
-            }
-          />
+          <div className="flex items-center gap-2">
+            <input
+              className={`${inputClass} min-w-0 flex-1`}
+              type="date"
+              name="dateApplied"
+              value={updatedApp.dateApplied
+                ? new Date(updatedApp.dateApplied).toISOString().split("T")[0]
+                : ""}
+              onChange={(e) =>
+                setUpdatedApp((prev) => ({
+                  ...prev,
+                  dateApplied: new Date(e.target.value)
+                }))
+              }
+            />
+            <Button type="button" size="small" variant="outlined" onClick={setDateAppliedToToday} sx={{ borderColor: '#cfc7bc', color: '#5f574f', textTransform: 'none', whiteSpace: 'nowrap' }}>
+              Today
+            </Button>
+          </div>
           <input className={inputClass} type="text" placeholder="location" name="location" value={updatedApp.location} onChange={(e) => setUpdatedApp((prev) => ({ ...prev, location: e.target.value }))} />
           <input className={inputClass} type="text" placeholder='notes' name='notes' value={updatedApp.notes ? updatedApp.notes : ""} onChange={(e) => setUpdatedApp((prev) => ({ ...prev, notes: e.target.value }))} />
           <FormControl fullWidth size="small">

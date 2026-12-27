@@ -4,14 +4,32 @@ import prisma from "@/lib/prisma";
 import { NextResponse, NextRequest } from "next/server";
 
 
+async function getUserId(request: Request) {
+    const session = await auth();
+    if (session?.user?.id) return session.user.id;
+
+    const header = request.headers.get("authorization");
+    if (!header?.startsWith("Bearer ")) return null;
+
+    const sessionToken = header.slice("Bearer ".length).trim();
+    if (!sessionToken) return null;
+
+    const stored = await prisma.session.findUnique({
+        where: { sessionToken },
+    });
+
+    if (!stored || stored.expires < new Date()) return null;
+    return stored.userId;
+}
+
 //POST request to create a new application 
 export async function POST(request: Request) {
     // const body = await request.json()
     
     // return NextResponse.json(body);
     
-    const session = await auth();
-    if (!session?.user?.id) {
+    const userId = await getUserId(request);
+    if (!userId) {
         return NextResponse.json(
             {error: "Unauthorized"},
             {status: 401}
@@ -30,7 +48,7 @@ export async function POST(request: Request) {
             dateApplied: new Date(body.dateApplied),
             notes: body.notes,
             // userId: "cmrvdhu7100001noud067yre9"
-            userId: session.user.id
+            userId
         }
     });
     return NextResponse.json(application);

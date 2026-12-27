@@ -11,6 +11,7 @@ import ViewKanbanIcon from "@mui/icons-material/ViewKanban";
 import TableRowsIcon from "@mui/icons-material/TableRows";
 
 const VIEW_STORAGE_KEY = "job-applications-view";
+const DEFAULT_VIEW_STORAGE_KEY = "job-applications-default-view";
 
 interface Params {
     session: Session;
@@ -22,10 +23,10 @@ export default function ApplicationsClient({session, initialApplications}: Param
     const [sortOption, setsortOption] = useState<string>("default")
     const [applications, setApplications] = useState<Application[]>(initialApplications)
     const [filteredApplications, setFilteredApplications] = useState<Application[]>([])
-    const [view, setView] = useState<"board" | "table">("board")
+    const [view, setView] = useState<"board" | "table">("table")
 
     useEffect(() => {
-      const stored = sessionStorage.getItem(VIEW_STORAGE_KEY)
+      const stored = sessionStorage.getItem(VIEW_STORAGE_KEY) ?? localStorage.getItem(DEFAULT_VIEW_STORAGE_KEY)
       if (stored === "board" || stored === "table") {
         setView(stored)
       }
