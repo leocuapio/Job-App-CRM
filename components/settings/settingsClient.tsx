@@ -1,66 +1,111 @@
-"use client"
 
-import type { Session } from "next-auth"
-import { useEffect, useState } from "react"
-import Switch from "@mui/material/Switch"
+"use client";
 
-const THEME_KEY = "job-crm-theme"
-const DEFAULT_VIEW_KEY = "job-applications-default-view"
-const ACTIVE_VIEW_KEY = "job-applications-view"
+import { useEffect, useState } from "react";
+import Switch from "@mui/material/Switch";
+import type { Session } from "next-auth";
 
-interface Params {
-  session: Session
-}
+const THEME_KEY = "theme";
+const DEFAULT_VIEW_KEY = "defaultView";
 
-export default function SettingsClient({ session }: Params) {
-  const [darkTheme, setDarkTheme] = useState(false)
-  const [defaultView, setDefaultView] = useState<"board" | "table">("table")
+type ViewType = "board" | "table";
 
+type SettingsClientProps = {
+  session: Session;
+};
+
+export default function SettingsClient({ session }: SettingsClientProps) {
+  const [darkTheme, setDarkTheme] = useState<boolean>(() => {
+    if (typeof window === "undefined") return false;
+
+    return localStorage.getItem(THEME_KEY) === "dark";
+  });
+
+  const [defaultView, setDefaultView] = useState<ViewType>(() => {
+    if (typeof window === "undefined") return "table";
+
+    const savedView = localStorage.getItem(DEFAULT_VIEW_KEY);
+
+    return savedView === "board" || savedView === "table"
+      ? savedView
+      : "table";
+  });
+
+  // Synchronize theme with the document and localStorage
   useEffect(() => {
-    const savedTheme = localStorage.getItem(THEME_KEY) === "dark"
-    const savedView = localStorage.getItem(DEFAULT_VIEW_KEY)
-    setDarkTheme(savedTheme)
-    document.documentElement.dataset.theme = savedTheme ? "dark" : "light"
-    if (savedView === "board" || savedView === "table") setDefaultView(savedView)
-  }, [])
+    document.documentElement.dataset.theme = darkTheme ? "dark" : "light";
+    localStorage.setItem(THEME_KEY, darkTheme ? "dark" : "light");
+  }, [darkTheme]);
 
-  const updateTheme = (enabled: boolean) => {
-    setDarkTheme(enabled)
-    localStorage.setItem(THEME_KEY, enabled ? "dark" : "light")
-    document.documentElement.dataset.theme = enabled ? "dark" : "light"
-  }
+  // Update theme preference
+  const updateTheme = (checked: boolean) => {
+    setDarkTheme(checked);
+  };
 
-  const updateDefaultView = (nextView: "board" | "table") => {
-    setDefaultView(nextView)
-    localStorage.setItem(DEFAULT_VIEW_KEY, nextView)
-    sessionStorage.setItem(ACTIVE_VIEW_KEY, nextView)
-  }
+  // Update default application view
+  const updateDefaultView = (view: ViewType) => {
+    setDefaultView(view);
+    localStorage.setItem(DEFAULT_VIEW_KEY, view);
+  };
 
   return (
     <div className="flex flex-1 flex-col gap-5">
       <header className="border-b border-[#ded7cc] pb-5">
-        <p className="text-sm font-semibold uppercase tracking-[0.18em] text-[#7b7166]">Job Application CRM</p>
-        <h1 className="mt-2 text-3xl font-semibold text-[#221f1f] sm:text-4xl">Settings</h1>
-        <p className="mt-2 text-sm text-[#6d655c]">Personalize your workspace.</p>
+        <p className="text-sm font-semibold uppercase tracking-[0.18em] text-[#7b7166]">
+          Job Application CRM
+        </p>
+        <h1 className="mt-2 text-3xl font-semibold text-[#221f1f] sm:text-4xl">
+          Settings
+        </h1>
+        <p className="mt-2 text-sm text-[#6d655c]">
+          Personalize your workspace.
+        </p>
       </header>
 
       <main className="grid gap-5 lg:grid-cols-2">
+        {/* Appearance */}
         <section className="rounded-lg border border-[#ded7cc] bg-white p-5 shadow-[0_12px_36px_rgba(34,31,31,0.045)] sm:p-6">
-          <h2 className="text-lg font-semibold text-[#221f1f]">Appearance</h2>
-          <p className="mt-1 text-sm text-[#7b7166]">Choose the look of your workspace.</p>
+          <h2 className="text-lg font-semibold text-[#221f1f]">
+            Appearance
+          </h2>
+          <p className="mt-1 text-sm text-[#7b7166]">
+            Choose the look of your workspace.
+          </p>
+
           <label className="mt-5 flex cursor-pointer items-center justify-between gap-4 rounded-md border border-[#eee8df] bg-[#fbfaf7] px-4 py-3">
             <span>
-              <span className="block text-sm font-semibold text-[#393431]">Dark theme</span>
-              <span className="mt-0.5 block text-xs text-[#7b7166]">Use a darker background across the dashboard.</span>
+              <span className="block text-sm font-semibold text-[#393431]">
+                Dark theme
+              </span>
+              <span className="mt-0.5 block text-xs text-[#7b7166]">
+                Use a darker background across the dashboard.
+              </span>
             </span>
-            <Switch checked={darkTheme} onChange={(event) => updateTheme(event.target.checked)} slotProps={{ input: { "aria-label": "Dark theme" } }} />
+
+            <Switch
+              checked={darkTheme}
+              onChange={(event) => updateTheme(event.target.checked)}
+              slotProps={{
+                input: { "aria-label": "Dark theme" },
+              }}
+            />
           </label>
         </section>
 
+        {/* Default Application View */}
         <section className="rounded-lg border border-[#ded7cc] bg-white p-5 shadow-[0_12px_36px_rgba(34,31,31,0.045)] sm:p-6">
-          <h2 className="text-lg font-semibold text-[#221f1f]">Job applications</h2>
-          <p className="mt-1 text-sm text-[#7b7166]">Choose the view to open by default.</p>
-          <div className="mt-5 grid grid-cols-2 gap-3" role="group" aria-label="Default application view">
+          <h2 className="text-lg font-semibold text-[#221f1f]">
+            Job applications
+          </h2>
+          <p className="mt-1 text-sm text-[#7b7166]">
+            Choose the view to open by default.
+          </p>
+
+          <div
+            className="mt-5 grid grid-cols-2 gap-3"
+            role="group"
+            aria-label="Default application view"
+          >
             {(["table", "board"] as const).map((view) => (
               <button
                 key={view}
@@ -79,21 +124,36 @@ export default function SettingsClient({ session }: Params) {
           </div>
         </section>
 
+        {/* Account */}
         <section className="rounded-lg border border-[#ded7cc] bg-white p-5 shadow-[0_12px_36px_rgba(34,31,31,0.045)] sm:p-6 lg:col-span-2">
-          <h2 className="text-lg font-semibold text-[#221f1f]">Account</h2>
-          <p className="mt-1 text-sm text-[#7b7166]">Signed-in account details.</p>
+          <h2 className="text-lg font-semibold text-[#221f1f]">
+            Account
+          </h2>
+          <p className="mt-1 text-sm text-[#7b7166]">
+            Signed-in account details.
+          </p>
+
           <dl className="mt-5 grid gap-4 sm:grid-cols-2">
             <div>
-              <dt className="text-xs font-semibold uppercase tracking-wide text-[#8a8075]">Name</dt>
-              <dd className="mt-1 text-sm font-medium text-[#393431]">{session.user?.name || "Not provided"}</dd>
+              <dt className="text-xs font-semibold uppercase tracking-wide text-[#8a8075]">
+                Name
+              </dt>
+              <dd className="mt-1 text-sm font-medium text-[#393431]">
+                {session.user?.name || "Not provided"}
+              </dd>
             </div>
+
             <div>
-              <dt className="text-xs font-semibold uppercase tracking-wide text-[#8a8075]">Email</dt>
-              <dd className="mt-1 text-sm font-medium text-[#393431]">{session.user?.email || "Not provided"}</dd>
+              <dt className="text-xs font-semibold uppercase tracking-wide text-[#8a8075]">
+                Email
+              </dt>
+              <dd className="mt-1 text-sm font-medium text-[#393431]">
+                {session.user?.email || "Not provided"}
+              </dd>
             </div>
           </dl>
         </section>
       </main>
     </div>
-  )
+  );
 }

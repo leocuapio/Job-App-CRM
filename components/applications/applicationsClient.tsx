@@ -23,14 +23,17 @@ export default function ApplicationsClient({session, initialApplications}: Param
     const [sortOption, setsortOption] = useState<string>("default")
     const [applications, setApplications] = useState<Application[]>(initialApplications)
     const [filteredApplications, setFilteredApplications] = useState<Application[]>([])
-    const [view, setView] = useState<"board" | "table">("table")
-
-    useEffect(() => {
-      const stored = sessionStorage.getItem(VIEW_STORAGE_KEY) ?? localStorage.getItem(DEFAULT_VIEW_STORAGE_KEY)
-      if (stored === "board" || stored === "table") {
-        setView(stored)
-      }
-    }, [])
+    const [view, setView] = useState<"board" | "table">(() => {
+      if (typeof window === "undefined") return "table";
+    
+      const stored =
+        sessionStorage.getItem(VIEW_STORAGE_KEY) ??
+        localStorage.getItem(DEFAULT_VIEW_STORAGE_KEY);
+    
+      return stored === "board" || stored === "table"
+        ? stored
+        : "table";
+    });
 
     function selectView(next: "board" | "table") {
       setView(next)
